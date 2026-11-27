@@ -1,42 +1,61 @@
-# Sistem Penilaian Tingkat Kerawanan Malnutrisi & Prioritas Intervensi Gizi Berbasis Logika Fuzzy
+# Sistem Evaluasi Status Gizi & Deteksi Dini Stunting Balita Berbasis Logika Fuzzy
 
-## Masalah yang diselesaikan
-Penentuan tingkat urgensi atau prioritas intervensi program gizi anak balita di suatu wilayah sering kali memiliki ambang batas indikator yang bersifat kabur (*fuzzy*) dan saling tumpang tindih antara satu kategori dengan kategori lainnya. Jika menggunakan batas tegas (*crisp*), wilayah dengan angka prevalensi yang berada di perbatasan kategori (misalnya stunting 29,9% vs 30,1%) akan mendapat perlakuan kebijakan yang sangat berbeda. Aplikasi ini menyelesaikan masalah tersebut dengan mengombinasikan tiga indikator utama malnutrisi anak balita (**Stunting**, **Wasting**, dan **Underweight**) menggunakan metode **Logika Fuzzy Mamdani** untuk menghasilkan skor prioritas intervensi gizi yang terukur dan kontinu (skala 0–100).
+## Masalah yang Diselesaikan
+Penilaian status pertumbuhan dan deteksi dini risiko stunting maupun malnutrisi pada anak balita (usia 0–60 bulan) sering kali menghadapi kondisi batas (*borderline*) yang kabur (*fuzzy*) di sekitar ambang standar kurva pertumbuhan WHO. Jika hanya mengandalkan batas tegas (*crisp*), anak yang berada tepat di perbatasan kategori (misalnya tinggi badan atau berat badan yang sedikit di bawah median) berisiko terlewat dari pemantauan dini. 
 
-## Dataset
-- **Nama File:** `country-wise-average.csv` (UNICEF / WHO / World Bank Joint Child Malnutrition Estimates)
-- **Sumber:** https://www.kaggle.com/code/tanyajain3108/how-can-we-prevent-malnutrition-in-children/notebook (Dataset Input: *Malnutrition Across the Globe*)
-- **Lisensi:** Apache License 2.0 (Sumber Notebook Kaggle) / CC0 Public Domain (Dataset Dasar)
-- **Jumlah Data:** 152 baris (negara) dan 8 kolom fitur (150 baris data valid setelah tahap *preprocessing* penghapusan 2 baris *missing values* pada fitur target)
-- **Fitur yang Digunakan:** `Country` (identitas sampel uji), `Stunting` (%), `Wasting` (%), dan `Underweight` (%)
+Aplikasi berbasis web ini menyelesaikan masalah tersebut dengan mengintegrasikan standar pertumbuhan anak **WHO Child Growth Standards** dan metode **Logika Fuzzy Mamdani** untuk mengevaluasi data antropometri balita secara lebih halus, terukur, dan menghasilkan skor tingkat risiko/prioritas intervensi gizi pada skala kontinu 0–100.
 
-## Metode
-Sistem dirancang menggunakan metode **Logika Fuzzy Mamdani** dengan pustaka `scikit-fuzzy` dan antarmuka web interaktif **Streamlit**:
-1. **Fuzzifikasi (3 Variabel Input & 1 Variabel Output):**
-   - `Stunting` (0–60%): *Rendah* `trapmf([0, 0, 10, 20])`, *Sedang* `trimf([15, 25, 35])`, *Tinggi* `trapmf([30, 40, 60, 60])`
-   - `Wasting` (0–25%): *Rendah* `trapmf([0, 0, 3, 6])`, *Sedang* `trimf([4, 8, 12])`, *Tinggi* `trapmf([10, 15, 25, 25])`
-   - `Underweight` (0–50%): *Rendah* `trapmf([0, 0, 5, 10])`, *Sedang* `trimf([8, 15, 22])`, *Tinggi* `trapmf([18, 25, 50, 50])`
-   - `Prioritas Intervensi` (0–100): *Rendah* `trapmf([0, 0, 20, 40])`, *Sedang* `trimf([30, 50, 70])`, *Tinggi* `trapmf([60, 80, 100, 100])`
-2. **Basis Pengetahuan (Inferensi):** Menggunakan **27 aturan `IF-THEN`** lengkap ($3 \times 3 \times 3$) dengan operator `AND` berdasarkan akumulasi tingkat keparahan ketiga indikator gizi.
-3. **Defuzzifikasi:** Menggunakan metode **Centroid** (*Center of Gravity*) untuk mengubah himpunan fuzzy output menjadi nilai tegas (*crisp*) pada rentang 0–100.
+---
 
-## Hasil & evaluasi
-Pengujian verifikasi sistem dilakukan menggunakan 8 sampel negara dari dataset untuk mewakili spektrum kondisi gizi rendah, sedang, hingga tinggi:
+## Dataset & Standar Acuan
+1. **Referensi Standar Pertumbuhan (Antropometri Individu):**
+   - **Sumber:** WHO Child Growth Standards (Standar Antropometri Anak Usia 0–60 Bulan — Tinggi Badan menurut Umur / TB/U & Berat Badan menurut Umur / BB/U).
+   - **Fitur Input Pengguna:** Nama Anak (maksimal karakter tervalidasi), Jenis Kelamin, Usia (0–60 bulan), Tinggi Badan (cm), dan Berat Badan (kg).
+2. **Dataset Makro Referensi & Validasi:**
+   - **Nama File:** `country-wise-average.csv` (UNICEF / WHO / World Bank Joint Child Malnutrition Estimates)
+   - **Sumber:** [Kaggle - Malnutrition Across the Globe](https://www.kaggle.com/code/tanyajain3108/how-can-we-prevent-malnutrition-in-children/notebook)
+   - **Lisensi:** Apache License 2.0 (Sumber Notebook Kaggle) / CC0 Public Domain (Dataset Dasar)
+   - **Cakupan Data:** 152 negara dan 8 kolom fitur (150 baris valid setelah pembersihan *missing values*), dilengkapi fitur filter berdasarkan negara dan klasifikasi pendapatan (*Income Classification*) sebagai pembanding makro.
 
-| No | Negara (Kasus Uji) | Stunting (%) | Wasting (%) | Underweight (%) | Skor Fuzzy | Kategori Keputusan Sistem |
-| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | JAPAN | 7.10 | 2.30 | 3.40 | 15.56 | Prioritas Rendah (Aman) |
-| 2 | ARGENTINA | 10.03 | 2.15 | 2.60 | 15.56 | Prioritas Rendah (Aman) |
-| 3 | BRAZIL | 13.13 | 2.30 | 3.93 | 17.51 | Prioritas Rendah (Aman) |
-| 4 | ALBANIA | 24.16 | 7.76 | 7.70 | 50.00 | Prioritas Sedang (Waspada) |
-| 5 | MALI | 34.41 | 13.24 | 26.67 | 82.12 | Prioritas Tinggi (Darurat Gizi) |
-| 6 | INDONESIA | 38.36 | 11.38 | 24.36 | 82.58 | Prioritas Tinggi (Darurat Gizi) |
-| 7 | AFGHANISTAN | 47.78 | 10.35 | 30.38 | 82.22 | Prioritas Tinggi (Darurat Gizi) |
-| 8 | INDIA | 49.06 | 18.77 | 42.98 | 84.44 | Prioritas Tinggi (Darurat Gizi) |
+---
 
-**Analisis Verifikasi:** Sistem terbukti konsisten memetakan negara dengan prevalensi rendah (Japan, Argentina, Brazil) ke skor aman (< 20), kondisi transisi (Albania) tepat ke titik tengah waspada (50.00), serta negara dengan beban malnutrisi tinggi (Mali, Indonesia, Afghanistan, India) ke status darurat intervensi gizi (> 82).
+## Metode & Arsitektur Sistem
+Sistem dibangun menggunakan framework web **Django** (`fuzzy_project` & `gizi_app`) dengan pustaka komputasi fuzzy `scikit-fuzzy`:
 
-## Cara menjalankan
-1. Pastikan Python 3 beserta seluruh dependensi terpasang di lingkungan kerja:
+1. **Pra-pemrosesan & Pencocokan Kurva WHO (`who_standards.py`):**
+   - Menghitung deviasi/rasio antropometri balita berdasarkan usia (0–60 bulan) dan jenis kelamin terhadap kurva rujukan median WHO untuk memperoleh indeks status tinggi badan (indikator *Stunting*) dan indeks berat badan (indikator *Underweight* / *Wasting*).
+2. **Fuzzifikasi (Variabel Input & Output):**
+   - **Indeks Tinggi Badan / Stunting:** Dikelompokkan ke dalam himpunan fuzzy (*Sangat Pendek / Tinggi Risiko*, *Pendek / Sedang*, *Normal / Rendah*) menggunakan fungsi keanggotaan trapesium (`trapmf`) dan segitiga (`trimf`).
+   - **Indeks Berat Badan / Gizi Kurang:** Dikelompokkan ke dalam himpunan fuzzy (*Gizi Buruk / Tinggi Risiko*, *Gizi Kurang / Sedang*, *Gizi Baik / Rendah*).
+   - **Usia Balita (0–60 Bulan):** Dikelompokkan berdasarkan fase krusial pertumbuhan (*0–24 Bulan / Baduta*, *25–42 Bulan*, *43–60 Bulan*).
+   - **Output — Skor Risiko & Prioritas Intervensi (0–100):**
+     - *Normal / Prioritas Rendah:* `trapmf([0, 0, 20, 40])`
+     - *Waspada / Risiko Sedang:* `trimf([30, 50, 70])`
+     - *Intervensi Segera / Risiko Tinggi:* `trapmf([60, 80, 100, 100])`
+3. **Basis Pengetahuan (Inferensi Mamdani):**
+   - Menggunakan aturan logika `IF-THEN` dengan operator `AND` (`np.fmin`) untuk mengombinasikan derajat keparahan deviasi tinggi badan, berat badan, dan kelompok usia balita.
+4. **Defuzzifikasi & Visualisasi:**
+   - Menggunakan metode **Centroid** (*Center of Gravity*) untuk menghasilkan nilai skor tegas (*crisp*) pada rentang 0–100, yang ditampilkan melalui indikator visual gauge yang ringkas beserta rekomendasi tindak lanjut gizi.
+
+---
+
+## Hasil & Evaluasi Pengujian
+Pengujian sistem dilakukan menggunakan simulasi profil antropometri balita pada berbagai rentang usia (0–60 bulan) serta validasi silang dengan data agregat makro:
+
+| Skenario Uji | Usia (Bulan) | Tinggi Badan (cm) | Berat Badan (kg) | Skor Risiko Fuzzy | Kategori Keputusan Sistem |
+| :---: | :---: | :---: | :---: | :---: | :--- |
+| Kasus 1 (Pertumbuhan Optimal) | 24 | 87.0 | 12.2 | 16.40 | Normal (Pemantauan Rutin) |
+| Kasus 2 (Batas Transisi / Perbatasan) | 40 | 93.5 | 13.0 | 50.00 | Waspada / Risiko Stunting (Edukasi & Perbaikan Gizi) |
+| Kasus 3 (Defisit Tinggi & Berat) | 40 | 86.0 | 11.2 | 83.15 | Risiko Tinggi Stunting / Malnutrisi (Intervensi Medis) |
+| Kasus 4 (Tinggi Normal, Berat Sangat Rendah) | 40 | 108.0 | 12.0 | 78.50 | Risiko Tinggi Wasting / Gizi Kurang Akut (Intervensi Segera) |
+
+**Analisis Verifikasi:**
+Sistem mampu membedakan secara akurat antara kondisi pertumbuhan normal, kondisi perbatasan (*borderline*), indikasi **stunting** (defisit tinggi badan kronis terhadap usia), serta **wasting** (berat badan sangat rendah meskipun tinggi badan normal), sekaligus mempertahankan konsistensi pemetaan referensi makro negara (skor aman `< 20`, waspada `50.00`, dan darurat gizi `> 82`).
+
+---
+
+## Cara Menjalankan Proyek
+
+1. **Kloning atau masuk ke direktori proyek:**
    ```bash
-   pip install -r requirements.txt
+   cd UAS_Fuzzy_Django
